@@ -1,0 +1,188 @@
+--================================================================
+-- FLY MOBILE V4 FULL - ULTIMATE EDITION
+--================================================================
+
+local player = game.Players.LocalPlayer
+local camera = workspace.CurrentCamera
+local runService = game:GetService("RunService")
+
+-- Xóa GUI cũ nếu tồn tại
+if player.PlayerGui:FindFirstChild("FlyMaster_V4") then
+    player.PlayerGui.FlyMaster_V4:Destroy()
+end
+
+local gui = Instance.new("ScreenGui", player.PlayerGui)
+gui.Name = "FlyMaster_V4"
+gui.ResetOnSpawn = false
+
+-- BIẾN HỆ THỐNG
+local flying = false
+local speed = 60
+local bv, bg
+
+-- GIAO DIỆN CHÍNH
+local mainFrame = Instance.new("Frame", gui)
+mainFrame.Size = UDim2.new(0, 240, 0, 260)
+mainFrame.Position = UDim2.new(0.5, -120, 0.4, -130)
+mainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+mainFrame.BorderSizePixel = 0
+mainFrame.Active = true
+mainFrame.Draggable = true
+mainFrame.Visible = false
+
+local corner = Instance.new("UICorner", mainFrame)
+corner.CornerRadius = UDim.new(0, 15)
+
+local title = Instance.new("TextLabel", mainFrame)
+title.Size = UDim2.new(1, 0, 0, 40)
+title.Text = "FLY MOBILE FULL V4"
+title.TextColor3 = Color3.new(1, 1, 1)
+title.BackgroundTransparency = 1
+title.Font = Enum.Font.GothamBold
+title.TextSize = 16
+
+-- NÚT BẬT/TẮT (FLY)
+local flyBtn = Instance.new("TextButton", mainFrame)
+flyBtn.Size = UDim2.new(0, 200, 0, 50)
+flyBtn.Position = UDim2.new(0.5, -100, 0, 50)
+flyBtn.Text = "TRẠNG THÁI: TẮT"
+flyBtn.BackgroundColor3 = Color3.fromRGB(255, 60, 60)
+flyBtn.TextColor3 = Color3.new(1, 1, 1)
+flyBtn.Font = Enum.Font.GothamBold
+Instance.new("UICorner", flyBtn)
+
+-- KHU VỰC CHỈNH TỐC ĐỘ
+local speedLabel = Instance.new("TextLabel", mainFrame)
+speedLabel.Size = UDim2.new(1, 0, 0, 30)
+speedLabel.Position = UDim2.new(0, 0, 0, 110)
+speedLabel.Text = "TỐC ĐỘ: 60"
+speedLabel.TextColor3 = Color3.fromRGB(0, 255, 150)
+speedLabel.BackgroundTransparency = 1
+speedLabel.Font = Enum.Font.GothamMedium
+
+local speedInput = Instance.new("TextBox", mainFrame)
+speedInput.Size = UDim2.new(0, 100, 0, 35)
+speedInput.Position = UDim2.new(0.5, -50, 0, 145)
+speedInput.Text = "60"
+speedInput.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+speedInput.TextColor3 = Color3.new(1, 1, 1)
+Instance.new("UICorner", speedInput)
+
+-- NÚT TĂNG/GIẢM NHANH
+local function createSpeedBtn(txt, pos, offset)
+    local b = Instance.new("TextButton", mainFrame)
+    b.Size = UDim2.new(0, 40, 0, 35)
+    b.Position = pos
+    b.Text = txt
+    b.BackgroundColor3 = Color3.fromRGB(60, 60, 80)
+    b.TextColor3 = Color3.new(1,1,1)
+    Instance.new("UICorner", b)
+    return b
+end
+
+local decBtn = createSpeedBtn("-10", UDim2.new(0, 20, 0, 145))
+local incBtn = createSpeedBtn("+10", UDim2.new(1, -60, 0, 145))
+
+-- NÚT THOÁT/ĐÓNG SCRIPT
+local closeBtn = Instance.new("TextButton", mainFrame)
+closeBtn.Size = UDim2.new(0, 200, 0, 40)
+closeBtn.Position = UDim2.new(0.5, -100, 0, 200)
+closeBtn.Text = "TẮT TOÀN BỘ SCRIPT"
+closeBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+closeBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+Instance.new("UICorner", closeBtn)
+
+-- NÚT MỞ MENU (FLOAT BUTTON)
+local toggle = Instance.new("TextButton", gui)
+toggle.Size = UDim2.new(0, 55, 0, 55)
+toggle.Position = UDim2.new(0, 15, 0.5, -27)
+toggle.Text = "FLY"
+toggle.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
+toggle.TextColor3 = Color3.new(1, 1, 1)
+toggle.Font = Enum.Font.GothamBold
+local tCorner = Instance.new("UICorner", toggle)
+tCorner.CornerRadius = UDim.new(1, 0)
+
+--================================================================
+-- LOGIC VẬN HÀNH
+--================================================================
+
+local function updateSpeed(val)
+    speed = math.clamp(val, 0, 1000)
+    speedLabel.Text = "TỐC ĐỘ: " .. speed
+    speedInput.Text = tostring(speed)
+end
+
+toggle.MouseButton1Click:Connect(function()
+    mainFrame.Visible = not mainFrame.Visible
+end)
+
+incBtn.MouseButton1Click:Connect(function() updateSpeed(speed + 10) end)
+decBtn.MouseButton1Click:Connect(function() updateSpeed(speed - 10) end)
+speedInput.FocusLost:Connect(function() updateSpeed(tonumber(speedInput.Text) or speed) end)
+
+-- CHỨC NĂNG BAY CHÍNH
+function startFly()
+    local char = player.Character or player.CharacterAdded:Wait()
+    local hrp = char:WaitForChild("HumanoidRootPart")
+    local hum = char:WaitForChild("Humanoid")
+
+    -- Xóa lực cũ nếu có
+    if bv then bv:Destroy() end
+    if bg then bg:Destroy() end
+
+    bv = Instance.new("BodyVelocity", hrp)
+    bv.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+    bv.Velocity = Vector3.new(0, 0, 0)
+
+    bg = Instance.new("BodyGyro", hrp)
+    bg.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
+    bg.P = 15000
+
+    task.spawn(function()
+        while flying and char:IsDescendantOf(workspace) do
+            local camCF = camera.CFrame
+            local moveDir = hum.MoveDirection
+            
+            -- Thuật toán bay theo hướng nhìn (Full 3D Movement)
+            if moveDir.Magnitude > 0 then
+                -- Bay tới/lui/trái/phải dựa trên camera
+                bv.Velocity = (camCF.LookVector * (moveDir.Z * -speed)) + 
+                              (camCF.RightVector * (moveDir.X * speed)) +
+                              Vector3.new(0, 0.1, 0) -- Giữ cân bằng
+            else
+                bv.Velocity = Vector3.new(0, 0.1, 0)
+            end
+            
+            bg.CFrame = camCF
+            runService.RenderStepped:Wait()
+        end
+        if bv then bv:Destroy() end
+        if bg then bg:Destroy() end
+    end)
+end
+
+flyBtn.MouseButton1Click:Connect(function()
+    flying = not flying
+    if flying then
+        flyBtn.Text = "TRẠNG THÁI: BẬT"
+        flyBtn.BackgroundColor3 = Color3.fromRGB(0, 210, 100)
+        startFly()
+    else
+        flyBtn.Text = "TRẠNG THÁI: TẮT"
+        flyBtn.BackgroundColor3 = Color3.fromRGB(255, 60, 60)
+    end
+end)
+
+closeBtn.MouseButton1Click:Connect(function()
+    flying = false
+    gui:Destroy()
+end)
+
+-- Reset khi nhân vật chết
+player.CharacterAdded:Connect(function()
+    if flying then
+        task.wait(1)
+        startFly()
+    end
+end)
